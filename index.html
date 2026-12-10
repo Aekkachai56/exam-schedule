@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ตารางสอบกลางภาค</title>
+
+  <!-- ตั้งค่าให้เปิดเต็มจอเหมือนแอปบน iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ตารางสอบ" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --exam-bg: #fef2f2;
+      --exam-border: #dc2626;
+      --exam-text: #991b1b;
+      --study-accent: #2563eb;
+      --break-bg: #f1f5f9;
+      --break-text: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.55;
+      padding-bottom: calc(48px + env(safe-area-inset-bottom));
+    }
+
+    /* Header รองรับแถบสถานะและ Dynamic Island */
+    .header {
+      background-color: var(--primary);
+      color: #ffffff;
+      padding: calc(18px + env(safe-area-inset-top)) 16px 20px;
+      border-bottom: 3px solid #172554;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .header p {
+      font-size: 0.9rem;
+      color: #dbeafe;
+      margin-top: 2px;
+    }
+
+    .progress-box {
+      background: rgba(255, 255, 255, 0.12);
+      padding: 10px 14px;
+      border-radius: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 641px) {
+      .progress-box {
+        width: auto;
+        min-width: 220px;
+      }
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #4ade80;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Sticky Filter Bar */
+    .controls-wrapper {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      padding: 10px 0;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filter-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .btn-filter {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .btn-filter.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .btn-filter.exam-only.active {
+      background: var(--exam-border);
+      border-color: var(--exam-border);
+    }
+
+    /* Day Cards */
+    .schedule-list {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .day-card.is-today {
+      border: 2px solid var(--primary);
+    }
+
+    .day-header {
+      background: #f8fafc;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .day-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-today {
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .day-tag {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slot-item {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 4px 10px;
+      align-items: start;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s ease;
+    }
+
+    @media (min-width: 641px) {
+      .slot-item {
+        grid-template-columns: 28px 135px 1fr;
+        gap: 12px;
+      }
+    }
+
+    .slot-item:last-child {
+      border-bottom: none;
+    }
+
+    .slot-item.type-exam {
+      background: var(--exam-bg);
+      border-left: 4px solid var(--exam-border);
+    }
+
+    .slot-item.type-study {
+      background: var(--surface);
+      border-left: 4px solid var(--study-accent);
+    }
+
+    .slot-item.type-break {
+      background: var(--break-bg);
+      border-left: 4px solid #cbd5e1;
+      color: var(--break-text);
+    }
+
+    .slot-item.completed {
+      opacity: 0.58;
+    }
+
+    .slot-item.completed .subject-name {
+      text-decoration: line-through;
+    }
+
+    .check-wrap {
+      padding-top: 2px;
+    }
+
+    .check-wrap input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .time-col {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+
+    .type-exam .time-col {
+      color: var(--exam-text);
+    }
+
+    .detail-col {
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    @media (min-width: 641px) {
+      .detail-col {
+        grid-column: 3;
+      }
+    }
+
+    .subject-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .pill-exam {
+      background: var(--exam-border);
+      color: #ffffff;
+    }
+
+    .pill-study {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .pill-break {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .subject-name {
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .type-exam .subject-name {
+      color: var(--exam-text);
+    }
+
+    .focus-note {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .type-exam .focus-note {
+      color: #7f1d1d;
+      font-weight: 600;
+    }
+
+    .footer-actions {
+      margin-top: 22px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-reset {
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.84rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="container">
+      <div class="header-top">
+        <div>
+          <h1>แผนอ่านหนังสือและตารางสอบกลางภาค</h1>
+          <p>10 – 18 ธันวาคม 2569 • ห้องสอบ 1854</p>
+        </div>
+        <div class="progress-box">
+          <div class="progress-label">
+            <span>ความคืบหน้าทั้งหมด</span>
+            <span id="progressText">0 / 0 รายการ (0%)</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="controls-wrapper">
+    <div class="container">
+      <div class="filter-row" id="filterBar">
+        <button class="btn-filter active" data-filter="all">ทั้งหมด</button>
+        <button class="btn-filter exam-only" data-filter="exam">เฉพาะวันสอบ (7 วิชา)</button>
+        <button class="btn-filter" data-filter="2026-12-10">พฤ. 10</button>
+        <button class="btn-filter" data-filter="2026-12-11">ศ. 11</button>
+        <button class="btn-filter" data-filter="2026-12-12">ส. 12</button>
+        <button class="btn-filter" data-filter="2026-12-13">อา. 13</button>
+        <button class="btn-filter" data-filter="2026-12-14">จ. 14 (สอบ)</button>
+        <button class="btn-filter" data-filter="2026-12-15">อ. 15 (สอบ)</button>
+        <button class="btn-filter" data-filter="2026-12-16">พ. 16 (ว่าง)</button>
+        <button class="btn-filter" data-filter="2026-12-17">พฤ. 17 (สอบ)</button>
+        <button class="btn-filter" data-filter="2026-12-18">ศ. 18 (สอบ)</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="schedule-list" id="scheduleContainer"></div>
+
+    <div class="footer-actions">
+      <button class="btn-reset" id="resetBtn">ล้างเครื่องหมายติ๊กถูกทั้งหมด</button>
+    </div>
+  </main>
+
+  <script>
+    // สร้างไอคอนแอปอัตโนมัติสำหรับหน้าจอโฮม iPhone
+    (function generateAppIcon() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 180;
+      canvas.height = 180;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#1e3a8a";
+      ctx.fillRect(0, 0, 180, 180);
+
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(24, 28, 132, 34);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(24, 62, 132, 90);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 46px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("สอบ", 90, 108);
+
+      document.getElementById("appleTouchIcon").href = canvas.toDataURL("image/png");
+    })();
+
+    const scheduleData = [
+      {
+        date: "2026-12-10",
+        dayLabel: "วันพฤหัสบดีที่ 10 ธันวาคม 2569",
+        tag: "วอร์มเครื่องวันแรก",
+        items: [
+          { id: "d10-1", time: "19:00 – 20:30 น.", type: "study", title: "Data Structures and Algorithms (4132304)", note: "จัดกลุ่มสไลด์และทวนพื้นฐาน Array, Linked List" },
+          { id: "d10-2", time: "20:30 – 20:45 น.", type: "break", title: "พักเบรก 15 นาที", note: "พักสายตา ดื่มน้ำ เปลี่ยนอิริยาบถ" },
+          { id: "d10-3", time: "20:45 – 21:45 น.", type: "study", title: "English for Academic Purposes (0001103)", note: "ทวนคำศัพท์และโครงสร้างประโยคพื้นฐาน" }
+        ]
+      },
+      {
+        date: "2026-12-11",
+        dayLabel: "วันศุกร์ที่ 11 ธันวาคม 2569",
+        tag: "เก็บเนื้อหาโครงสร้างข้อมูล & สถิติ",
+        items: [
+          { id: "d11-1", time: "13:30 – 15:30 น.", type: "study", title: "Data Structures and Algorithms (4132304)", note: "เจาะลึก Stack, Queue, Tree (พักระหว่างรอบ 10 นาที)" },
+          { id: "d11-2", time: "19:00 – 20:30 น.", type: "study", title: "Statistics for Data Science (4000203)", note: "ปูพื้นฐานสูตรและความหมายของค่าสถิติ" },
+          { id: "d11-3", time: "20:30 – 20:45 น.", type: "break", title: "พักเบรก 15 นาที", note: "พักสมองเปลี่ยนโหมดวิชา" },
+          { id: "d11-4", time: "20:45 – 21:45 น.", type: "study", title: "English for Academic Purposes (0001103)", note: "ฝึกอ่านจับใจความและทวน Grammar หลัก" }
+        ]
+      },
+      {
+        date: "2026-12-12",
+        dayLabel: "วันเสาร์ที่ 12 ธันวาคม 2569",
+        tag: "เก็บเนื้อหาหนักล่วงหน้า",
+        items: [
+          { id: "d12-1", time: "09:30 – 11:30 น.", type: "study", title: "Statistics for Data Science (4000203)", note: "ซ้อมทำโจทย์คำนวณทีละขั้นตอน (พักระหว่างรอบ 10 นาที)" },
+          { id: "d12-2", time: "13:30 – 15:30 น.", type: "study", title: "Web Design and Programming (4132303)", note: "ทวนโครงสร้าง HTML/CSS/JS และ Logic (พักระหว่างรอบ 10 นาที)" },
+          { id: "d12-3", time: "19:00 – 20:30 น.", type: "study", title: "Thai for Communication (0001101)", note: "อ่านสรุปหลักการสื่อสารและขั้นตอนการสืบค้น" }
+        ]
+      },
+      {
+        date: "2026-12-13",
+        dayLabel: "วันอาทิตย์ที่ 13 ธันวาคม 2569",
+        tag: "เตรียมพร้อมก่อนเข้าสัปดาห์สอบ",
+        items: [
+          { id: "d13-1", time: "09:30 – 10:30 น.", type: "study", title: "Internet Technology (4132203)", note: "อ่านภาพรวมและจดคีย์เวิร์ดสำคัญ" },
+          { id: "d13-2", time: "10:30 – 10:45 น.", type: "break", title: "พักเบรก 15 นาที", note: "พักสายตา" },
+          { id: "d13-3", time: "10:45 – 11:45 น.", type: "study", title: "Human-Computer Interaction (4132103)", note: "อ่านภาพรวมหลักการออกแบบและปฏิสัมพันธ์ผู้ใช้" },
+          { id: "d13-4", time: "13:30 – 16:00 น.", type: "study", title: "English for Academic Purposes (0001103)", note: "โค้งสุดท้าย: ทวนศัพท์ทั้งหมดและทำแบบฝึกหัด" },
+          { id: "d13-5", time: "19:30 – 21:00 น.", type: "study", title: "Data Structures and Algorithms (4132304)", note: "ทวนจุดที่ยังสับสนล่วงหน้า จะได้ไม่ต้องอัดคืนวันจันทร์" }
+        ]
+      },
+      {
+        date: "2026-12-14",
+        dayLabel: "วันจันทร์ที่ 14 ธันวาคม 2569",
+        tag: "สอบบ่าย 1 วิชา",
+        items: [
+          { id: "d14-1", time: "09:30 – 10:30 น.", type: "study", title: "English for Academic Purposes (0001103)", note: "ทวนโน้ตย่อรอบสุดท้ายก่อนเข้าห้องสอบ" },
+          { id: "d14-2", time: "13:00 – 14:30 น.", type: "exam", title: "สอบ: English for Academic Purposes (0001103)", note: "ห้องสอบ 1854 • Sec. 34" },
+          { id: "d14-3", time: "19:00 – 20:30 น.", type: "study", title: "Data Structures and Algorithms (4132304)", note: "ทวนสรุปอัลกอริทึมและจุดเน้นออกสอบ" },
+          { id: "d14-4", time: "20:30 – 20:45 น.", type: "break", title: "พักเบรก 15 นาที", note: "พักสมองเปลี่ยนวิชา" },
+          { id: "d14-5", time: "20:45 – 21:45 น.", type: "study", title: "Thai for Communication (0001101)", note: "ทวนหัวข้อหลักทั้งหมด แล้วเข้านอนไม่เกิน 22:00 น." }
+        ]
+      },
+      {
+        date: "2026-12-15",
+        dayLabel: "วันอังคารที่ 15 ธันวาคม 2569",
+        tag: "สอบเช้า-บ่าย 2 วิชา",
+        items: [
+          { id: "d15-1", time: "09:00 – 10:30 น.", type: "exam", title: "สอบ: Data Structures and Algorithms (4132304)", note: "ห้องสอบ 1854 • Sec. 3" },
+          { id: "d15-2", time: "11:30 – 12:00 น.", type: "study", title: "Thai for Communication (0001101)", note: "ทวนโน้ตย่อเบาๆ หลังทานข้าวเที่ยง" },
+          { id: "d15-3", time: "13:00 – 14:30 น.", type: "exam", title: "สอบ: Thai for Communication (0001101)", note: "ห้องสอบ 1854 • Sec. 22" },
+          { id: "d15-4", time: "15:00 น. เป็นต้นไป", type: "break", title: "พักผ่อนเต็มที่ (งดอ่านหนังสือ)", note: "รีเซ็ตสมองและคลายความล้าจากการสอบคู่ 2 วิชา" }
+        ]
+      },
+      {
+        date: "2026-12-16",
+        dayLabel: "วันพุธที่ 16 ธันวาคม 2569",
+        tag: "วันว่างไม่มีสอบ • เก็บตกชุดหลัง",
+        items: [
+          { id: "d16-1", time: "09:30 – 12:00 น.", type: "study", title: "Statistics for Data Science (4000203)", note: "สรุปสูตรทุกบทและซ้อมทำโจทย์ (พักทุก 50 นาที)" },
+          { id: "d16-2", time: "13:30 – 15:30 น.", type: "study", title: "Web Design and Programming (4132303)", note: "ทวนโค้ด คำสั่งสำคัญ และจุดออกสอบ" },
+          { id: "d16-3", time: "19:00 – 19:50 น.", type: "study", title: "Internet Technology (4132203)", note: "ทวนสรุปคีย์เวิร์ดรอบที่ 2" },
+          { id: "d16-4", time: "20:00 – 20:50 น.", type: "study", title: "Human-Computer Interaction (4132103)", note: "ทวนสรุปคีย์เวิร์ดรอบที่ 2" },
+          { id: "d16-5", time: "21:00 – 21:45 น.", type: "study", title: "Statistics for Data Science (4000203)", note: "ทวนแผ่นสรุปสูตรก่อนนอน" }
+        ]
+      },
+      {
+        date: "2026-12-17",
+        dayLabel: "วันพฤหัสบดีที่ 17 ธันวาคม 2569",
+        tag: "สอบเช้า-บ่าย 2 วิชา",
+        items: [
+          { id: "d17-1", time: "09:00 – 10:30 น.", type: "exam", title: "สอบ: Statistics for Data Science (4000203)", note: "ห้องสอบ 1854 • Sec. 3" },
+          { id: "d17-2", time: "11:30 – 12:00 น.", type: "study", title: "Web Design and Programming (4132303)", note: "ทวนโน้ตย่อเบาๆ หลังทานข้าวเที่ยง" },
+          { id: "d17-3", time: "13:00 – 14:30 น.", type: "exam", title: "สอบ: Web Design and Programming (4132303)", note: "ห้องสอบ 1854 • Sec. 3" },
+          { id: "d17-4", time: "19:00 – 20:30 น.", type: "study", title: "Internet Technology (4132203)", note: "เก็บรายละเอียดทฤษฎีทั้งหมดสำหรับสอบพรุ่งนี้เช้า" },
+          { id: "d17-5", time: "20:30 – 20:45 น.", type: "break", title: "พักเบรก 15 นาที", note: "พักสมองเปลี่ยนวิชา" },
+          { id: "d17-6", time: "20:45 – 22:00 น.", type: "study", title: "Human-Computer Interaction (4132103)", note: "ทวนหลักการและตัวอย่างกรณีศึกษา แล้วเข้านอน" }
+        ]
+      },
+      {
+        date: "2026-12-18",
+        dayLabel: "วันศุกร์ที่ 18 ธันวาคม 2569",
+        tag: "วันสอบสุดท้าย",
+        items: [
+          { id: "d18-1", time: "09:00 – 10:30 น.", type: "exam", title: "สอบ: Internet Technology (4132203)", note: "ห้องสอบ 1854 • Sec. 3" },
+          { id: "d18-2", time: "11:30 – 12:00 น.", type: "study", title: "Human-Computer Interaction (4132103)", note: "ทวนโน้ตย่อเบาๆ หลังทานข้าวเที่ยง" },
+          { id: "d18-3", time: "13:00 – 14:30 น.", type: "exam", title: "สอบ: Human-Computer Interaction (4132103)", note: "ห้องสอบ 1854 • Sec. 3 (สอบครบทุกวิชา)" }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "midterm_schedule_2569_checked";
+    let checkedItems = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let currentFilter = "all";
+
+    function getTodayString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function updateProgress() {
+      let total = 0;
+      let done = 0;
+      scheduleData.forEach(day => {
+        day.items.forEach(item => {
+          if (item.type !== "break") {
+            total++;
+            if (checkedItems[item.id]) done++;
+          }
+        });
+      });
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      document.getElementById("progressText").textContent = `${done} / ${total} รายการ (${pct}%)`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    function renderSchedule() {
+      const container = document.getElementById("scheduleContainer");
+      container.innerHTML = "";
+      const todayStr = getTodayString();
+
+      scheduleData.forEach(day => {
+        if (currentFilter !== "all" && currentFilter !== "exam" && currentFilter !== day.date) {
+          return;
+        }
+
+        const filteredItems = day.items.filter(item => {
+          if (currentFilter === "exam") return item.type === "exam";
+          return true;
+        });
+
+        if (filteredItems.length === 0) return;
+
+        const isToday = day.date === todayStr;
+        const card = document.createElement("section");
+        card.className = `day-card ${isToday ? "is-today" : ""}`;
+
+        const badgeHtml = isToday ? `<span class="badge-today">วันนี้</span>` : "";
+
+        let itemsHtml = "";
+        filteredItems.forEach(item => {
+          const isDone = !!checkedItems[item.id];
+          let pillClass = "pill-study";
+          let pillText = "อ่านหนังสือ";
+          if (item.type === "exam") {
+            pillClass = "pill-exam";
+            pillText = "สอบกลางภาค";
+          } else if (item.type === "break") {
+            pillClass = "pill-break";
+            pillText = "พักผ่อน";
+          }
+
+          itemsHtml += `
+            <div class="slot-item type-${item.type} ${isDone ? "completed" : ""}" data-id="${item.id}">
+              <div class="check-wrap">
+                <input type="checkbox" ${isDone ? "checked" : ""} aria-label="ทำเครื่องหมายว่าเสร็จแล้ว" />
+              </div>
+              <div class="time-col">${item.time}</div>
+              <div class="detail-col">
+                <div class="subject-row">
+                  <span class="pill ${pillClass}">${pillText}</span>
+                  <span class="subject-name">${item.title}</span>
+                </div>
+                <div class="focus-note">${item.note}</div>
+              </div>
+            </div>
+          `;
+        });
+
+        card.innerHTML = `
+          <div class="day-header">
+            <div class="day-title">${day.dayLabel} ${badgeHtml}</div>
+            <div class="day-tag">${day.tag}</div>
+          </div>
+          <div class="item-list">${itemsHtml}</div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll(".slot-item input[type='checkbox']").forEach(cb => {
+        cb.addEventListener("change", (e) => {
+          const row = e.target.closest(".slot-item");
+          const id = row.dataset.id;
+          if (e.target.checked) {
+            checkedItems[id] = true;
+            row.classList.add("completed");
+          } else {
+            delete checkedItems[id];
+            row.classList.remove("completed");
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedItems));
+          updateProgress();
+        });
+      });
+
+      updateProgress();
+    }
+
+    document.getElementById("filterBar").addEventListener("click", (e) => {
+      if (!e.target.classList.contains("btn-filter")) return;
+      document.querySelectorAll(".btn-filter").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      currentFilter = e.target.dataset.filter;
+      renderSchedule();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("ต้องการล้างเครื่องหมายติ๊กถูกทั้งหมดใช่หรือไม่?")) {
+        checkedItems = {};
+        localStorage.removeItem(STORAGE_KEY);
+        renderSchedule();
+      }
+    });
+
+    renderSchedule();
+  </script>
+</body>
+</html>
